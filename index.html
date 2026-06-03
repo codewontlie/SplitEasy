@@ -1,0 +1,631 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>SplitEasy — Live</title>
+<link href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@700;900&family=DM+Sans:wght@300;400;500;600&display=swap" rel="stylesheet" />
+<style>
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+  :root {
+    --ink: #0f0e0b; --paper: #f7f4ef; --cream: #ede9e1; --gold: #c9a84c;
+    --gold-light: #f0dfa0; --rust: #c05c3a; --sage: #5a7a62; --muted: #8a8478;
+    --white: #ffffff; --border: #d9d4c8; --shadow: rgba(15,14,11,0.10);
+  }
+  body { font-family: 'DM Sans', sans-serif; background: var(--paper); color: var(--ink); min-height: 100vh; }
+
+  header {
+    background: var(--ink); color: var(--paper); padding: 0 2rem;
+    display: flex; align-items: center; justify-content: space-between;
+    height: 64px; position: sticky; top: 0; z-index: 100;
+    box-shadow: 0 2px 16px rgba(0,0,0,0.18);
+  }
+  .logo { font-family: 'Playfair Display', serif; font-size: 1.5rem; font-weight: 900; }
+  .logo span { color: var(--gold); }
+  .live-badge {
+    display: flex; align-items: center; gap: 0.4rem;
+    font-size: 0.75rem; font-weight: 600; color: #6ee7b7;
+  }
+  .live-dot { width: 8px; height: 8px; border-radius: 50%; background: #6ee7b7; animation: pulse 1.5s infinite; }
+  @keyframes pulse { 0%,100%{opacity:1;transform:scale(1)} 50%{opacity:0.5;transform:scale(1.3)} }
+
+  .container { max-width: 1120px; margin: 0 auto; padding: 2rem 1.5rem; }
+  .layout { display: grid; grid-template-columns: 300px 1fr; gap: 1.5rem; align-items: start; }
+  @media (max-width: 780px) { .layout { grid-template-columns: 1fr; } }
+
+  .card { background: var(--white); border: 1px solid var(--border); border-radius: 14px; padding: 1.5rem; box-shadow: 0 2px 12px var(--shadow); }
+  .card-title { font-family: 'Playfair Display', serif; font-size: 1.1rem; font-weight: 700; margin-bottom: 1.25rem; display: flex; align-items: center; gap: 0.5rem; }
+  .card-title .dot { width: 8px; height: 8px; border-radius: 50%; background: var(--gold); flex-shrink: 0; }
+
+  .btn { display: inline-flex; align-items: center; gap: 0.4rem; font-family: 'DM Sans', sans-serif; font-size: 0.85rem; font-weight: 600; padding: 0.55rem 1.1rem; border-radius: 8px; border: none; cursor: pointer; transition: all 0.15s ease; white-space: nowrap; }
+  .btn-primary { background: var(--ink); color: var(--paper); }
+  .btn-primary:hover { background: #2a2924; transform: translateY(-1px); }
+  .btn-gold { background: var(--gold); color: var(--ink); }
+  .btn-gold:hover { background: #b8973f; transform: translateY(-1px); }
+  .btn-ghost { background: transparent; color: var(--muted); border: 1px solid var(--border); }
+  .btn-ghost:hover { background: var(--cream); color: var(--ink); }
+  .btn-danger { background: transparent; color: var(--rust); border: 1px solid #e8c4b8; }
+  .btn-danger:hover { background: #fdf2ef; }
+  .btn-sm { padding: 0.35rem 0.75rem; font-size: 0.78rem; }
+  .btn-full { width: 100%; justify-content: center; }
+
+  .input-group { display: flex; flex-direction: column; gap: 0.35rem; margin-bottom: 0.9rem; }
+  .input-group label { font-size: 0.78rem; font-weight: 600; color: var(--muted); text-transform: uppercase; letter-spacing: 0.5px; }
+  input, select { font-family: 'DM Sans', sans-serif; font-size: 0.9rem; padding: 0.6rem 0.85rem; border: 1px solid var(--border); border-radius: 8px; background: var(--paper); color: var(--ink); outline: none; transition: border-color 0.15s; width: 100%; }
+  input:focus, select:focus { border-color: var(--gold); background: var(--white); }
+  .input-row { display: flex; gap: 0.6rem; }
+  .input-row > * { flex: 1; }
+
+  .group-list { display: flex; flex-direction: column; gap: 0.5rem; }
+  .group-item { display: flex; align-items: center; justify-content: space-between; padding: 0.75rem 1rem; border-radius: 10px; cursor: pointer; border: 2px solid transparent; transition: all 0.15s; background: var(--paper); }
+  .group-item:hover { background: var(--cream); }
+  .group-item.active { border-color: var(--gold); background: var(--white); }
+  .group-name { font-weight: 600; font-size: 0.9rem; }
+  .group-meta { font-size: 0.75rem; color: var(--muted); }
+
+  .members-row { display: flex; flex-wrap: wrap; gap: 0.5rem; margin-bottom: 1rem; }
+  .member-chip { display: flex; align-items: center; gap: 0.35rem; background: var(--cream); border-radius: 20px; padding: 0.3rem 0.7rem 0.3rem 0.4rem; font-size: 0.8rem; font-weight: 500; }
+  .avatar { width: 24px; height: 24px; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-size: 0.68rem; font-weight: 700; color: var(--white); flex-shrink: 0; }
+  .avatar-lg { width: 36px; height: 36px; font-size: 0.9rem; }
+  .remove-chip { cursor: pointer; color: var(--muted); font-size: 1rem; line-height: 1; }
+  .remove-chip:hover { color: var(--rust); }
+
+  .expense-list { display: flex; flex-direction: column; gap: 0.65rem; }
+  .expense-item { display: flex; align-items: center; gap: 1rem; padding: 1rem 1.1rem; background: var(--paper); border-radius: 10px; border: 1px solid var(--border); transition: box-shadow 0.15s; }
+  .expense-item:hover { box-shadow: 0 4px 16px var(--shadow); }
+  .expense-icon { width: 40px; height: 40px; border-radius: 10px; background: var(--cream); display: flex; align-items: center; justify-content: center; font-size: 1.2rem; flex-shrink: 0; }
+  .expense-info { flex: 1; min-width: 0; }
+  .expense-title { font-weight: 600; font-size: 0.92rem; }
+  .expense-meta { font-size: 0.76rem; color: var(--muted); margin-top: 2px; }
+  .expense-amount { font-family: 'Playfair Display', serif; font-size: 1.1rem; font-weight: 700; }
+  .expense-share { font-size: 0.75rem; color: var(--muted); text-align: right; }
+  .expense-actions { display: flex; gap: 0.3rem; opacity: 0; transition: opacity 0.15s; }
+  .expense-item:hover .expense-actions { opacity: 1; }
+
+  .balance-list { display: flex; flex-direction: column; gap: 0.6rem; }
+  .balance-row { display: flex; align-items: center; gap: 0.75rem; padding: 0.85rem 1rem; background: var(--paper); border-radius: 10px; border: 1px solid var(--border); }
+  .balance-info { flex: 1; font-size: 0.87rem; }
+  .balance-info strong { font-weight: 600; }
+
+  .tabs { display: flex; gap: 0.25rem; background: var(--cream); border-radius: 10px; padding: 4px; margin-bottom: 1.25rem; }
+  .tab { flex: 1; text-align: center; padding: 0.45rem 0.5rem; font-size: 0.82rem; font-weight: 600; border-radius: 7px; cursor: pointer; border: none; background: transparent; color: var(--muted); transition: all 0.15s; font-family: 'DM Sans', sans-serif; }
+  .tab.active { background: var(--white); color: var(--ink); box-shadow: 0 1px 4px var(--shadow); }
+
+  .modal-overlay { position: fixed; inset: 0; background: rgba(15,14,11,0.55); display: flex; align-items: center; justify-content: center; z-index: 200; padding: 1rem; animation: fadeIn 0.15s ease; }
+  .modal { background: var(--white); border-radius: 16px; width: 100%; max-width: 480px; padding: 1.75rem; box-shadow: 0 20px 60px rgba(0,0,0,0.2); animation: slideUp 0.2s ease; max-height: 90vh; overflow-y: auto; }
+  .modal-title { font-family: 'Playfair Display', serif; font-size: 1.3rem; font-weight: 700; margin-bottom: 1.5rem; }
+  .modal-footer { display: flex; gap: 0.6rem; justify-content: flex-end; margin-top: 1.5rem; }
+  @keyframes fadeIn { from{opacity:0} to{opacity:1} }
+  @keyframes slideUp { from{transform:translateY(20px);opacity:0} to{transform:translateY(0);opacity:1} }
+
+  .split-section { background: var(--paper); border-radius: 10px; padding: 1rem; border: 1px solid var(--border); margin-top: 0.5rem; }
+  .split-member-row { display: flex; align-items: center; gap: 0.75rem; padding: 0.4rem 0; }
+  .split-member-row label { font-size: 0.85rem; flex: 1; display: flex; align-items: center; gap: 0.5rem; cursor: pointer; }
+  .split-amount { font-size: 0.82rem; font-weight: 600; color: var(--muted); width: 60px; text-align: right; }
+
+  .empty { text-align: center; padding: 3rem 1.5rem; color: var(--muted); }
+  .empty-icon { font-size: 2.5rem; margin-bottom: 0.75rem; }
+  .empty h3 { font-size: 1rem; font-weight: 600; color: var(--ink); margin-bottom: 0.4rem; }
+  .empty p { font-size: 0.85rem; }
+
+  .summary-bar { display: flex; gap: 1rem; flex-wrap: wrap; margin-bottom: 1.5rem; }
+  .summary-pill { flex: 1; min-width: 120px; background: var(--white); border: 1px solid var(--border); border-radius: 12px; padding: 1rem 1.1rem; box-shadow: 0 1px 6px var(--shadow); }
+  .summary-pill-label { font-size: 0.72rem; font-weight: 600; color: var(--muted); text-transform: uppercase; letter-spacing: 0.5px; }
+  .summary-pill-value { font-family: 'Playfair Display', serif; font-size: 1.35rem; font-weight: 700; margin-top: 0.2rem; }
+
+  .divider { height: 1px; background: var(--border); margin: 1rem 0; }
+
+  .no-group-msg { text-align: center; padding: 4rem 2rem; color: var(--muted); }
+  .no-group-msg .big-icon { font-size: 3.5rem; margin-bottom: 1rem; }
+  .no-group-msg h2 { font-family: 'Playfair Display', serif; font-size: 1.4rem; color: var(--ink); margin-bottom: 0.5rem; }
+  .no-group-msg p { font-size: 0.88rem; max-width: 300px; margin: 0 auto; }
+
+  /* Share box */
+  .share-box { background: #eaf3ec; border: 1px solid #b6d9bc; border-radius: 10px; padding: 0.85rem 1rem; display: flex; align-items: center; gap: 0.75rem; margin-bottom: 1rem; }
+  .share-box-text { flex: 1; font-size: 0.82rem; }
+  .share-box-text strong { display: block; font-size: 0.88rem; color: var(--sage); margin-bottom: 2px; }
+  .share-url { font-size: 0.75rem; color: var(--muted); word-break: break-all; }
+
+  .loading { text-align: center; padding: 2rem; color: var(--muted); font-size: 0.9rem; }
+  input[type=checkbox] { width: 16px; height: 16px; accent-color: var(--gold); cursor: pointer; }
+</style>
+</head>
+<body>
+
+<header>
+  <div class="logo">Split<span>Easy</span></div>
+  <div style="display:flex;align-items:center;gap:1rem">
+    <div class="live-badge"><div class="live-dot"></div> Live Sync</div>
+    <button class="btn btn-gold" onclick="openModal('newGroup')">＋ New Group</button>
+  </div>
+</header>
+
+<div class="container">
+  <div class="layout">
+    <div>
+      <div class="card">
+        <div class="card-title"><span class="dot"></span> Your Groups</div>
+        <div class="group-list" id="groupList"><div class="loading">Loading...</div></div>
+        <div style="margin-top:1rem">
+          <button class="btn btn-ghost btn-full btn-sm" onclick="openModal('newGroup')">＋ Create new group</button>
+        </div>
+      </div>
+    </div>
+    <div id="mainPanel">
+      <div class="no-group-msg">
+        <div class="big-icon">🧾</div>
+        <h2>Split expenses, not friendships.</h2>
+        <p>Create a group and share the link with your friends for live sync.</p>
+        <br/>
+        <button class="btn btn-primary" onclick="openModal('newGroup')">＋ Create your first group</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div id="modalContainer"></div>
+
+<!-- Firebase SDK -->
+<script type="module">
+import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-app.js";
+import { getFirestore, collection, doc, onSnapshot, setDoc, deleteDoc, updateDoc, getDoc }
+  from "https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore.js";
+
+const firebaseConfig = {
+  apiKey: "AIzaSyCuWibpPxlVC7htdyZx2URUdHkOi6Y0SRs",
+  authDomain: "spliteasy-b5455.firebaseapp.com",
+  projectId: "spliteasy-b5455",
+  storageBucket: "spliteasy-b5455.firebasestorage.app",
+  messagingSenderId: "268657537404",
+  appId: "1:268657537404:web:c50c9802534212a161f4f9"
+};
+
+const app = initializeApp(firebaseConfig);
+const db = getFirestore(app);
+
+// ── GLOBALS ───────────────────────────────────────────
+const COLORS = ['#c05c3a','#5a7a62','#c9a84c','#4a6fa5','#8b5cf6','#e06c8a','#2a9d8f','#e67e22'];
+const EMOJIS = ['🏠','✈️','🎉','🍕','🏕️','💼','🎮','🏖️','🎓','🤝'];
+const CATEGORIES = [
+  {id:'food',emoji:'🍽️',label:'Food'},{id:'transport',emoji:'🚗',label:'Transport'},
+  {id:'home',emoji:'🏠',label:'Home'},{id:'entertainment',emoji:'🎬',label:'Fun'},
+  {id:'travel',emoji:'✈️',label:'Travel'},{id:'shopping',emoji:'🛍️',label:'Shopping'},
+  {id:'health',emoji:'💊',label:'Health'},{id:'other',emoji:'📦',label:'Other'}
+];
+
+let groups = [];
+let activeGroupId = null;
+let currentTab = 'expenses';
+let _tmpMembers = [];
+let _selEmoji = EMOJIS[0];
+
+// Check URL for group deep-link
+const urlParams = new URLSearchParams(window.location.search);
+const deepLinkGroup = urlParams.get('group');
+
+// ── FIRESTORE LISTENER ────────────────────────────────
+onSnapshot(collection(db, 'groups'), snapshot => {
+  groups = snapshot.docs.map(d => ({ id: d.id, ...d.data() }));
+  if (deepLinkGroup && !activeGroupId && groups.find(g => g.id === deepLinkGroup)) {
+    activeGroupId = deepLinkGroup;
+  }
+  if (!activeGroupId && groups.length) {
+    // don't auto-select; let user pick
+  }
+  renderGroupList();
+  if (activeGroupId) renderMainPanel();
+});
+
+// ── HELPERS ───────────────────────────────────────────
+function uid() { return Math.random().toString(36).slice(2,9); }
+function fmt(n) { return Number(n).toLocaleString('en-IN',{minimumFractionDigits:0,maximumFractionDigits:2}); }
+function getGroup(id) { return groups.find(g => g.id === id); }
+function activeGroup() { return getGroup(activeGroupId); }
+
+function avatarEl(member, large=false) {
+  const cls = large ? 'avatar avatar-lg' : 'avatar';
+  return `<div class="${cls}" style="background:${member.color}">${member.name[0].toUpperCase()}</div>`;
+}
+
+function calcBalances(group) {
+  const bal = {};
+  group.members.forEach(m => bal[m.id] = 0);
+  (group.expenses||[]).forEach(exp => {
+    if (exp.settled) return;
+    bal[exp.paidById] = (bal[exp.paidById]||0) + exp.amount;
+    (exp.splits||[]).forEach(s => { bal[s.memberId] = (bal[s.memberId]||0) - s.amount; });
+  });
+  return bal;
+}
+
+function calcDebts(group) {
+  const bal = calcBalances(group);
+  const d = Object.entries(bal).filter(([,v])=>v<-0.001).map(([id,v])=>({id,amt:-v}));
+  const c = Object.entries(bal).filter(([,v])=>v>0.001).map(([id,v])=>({id,amt:v}));
+  const debts = [];
+  let i=0,j=0;
+  while(i<d.length&&j<c.length){
+    const pay=Math.min(d[i].amt,c[j].amt);
+    debts.push({fromId:d[i].id,toId:c[j].id,amount:pay});
+    d[i].amt-=pay; c[j].amt-=pay;
+    if(d[i].amt<0.001)i++; if(c[j].amt<0.001)j++;
+  }
+  return debts;
+}
+
+// ── SHARE LINK ────────────────────────────────────────
+function groupShareLink(groupId) {
+  const base = window.location.href.split('?')[0];
+  return `${base}?group=${groupId}`;
+}
+
+function copyLink(groupId) {
+  navigator.clipboard.writeText(groupShareLink(groupId));
+  const btn = document.getElementById('copyLinkBtn');
+  if(btn){ btn.textContent='✓ Copied!'; setTimeout(()=>btn.textContent='📋 Copy Link',2000); }
+}
+
+// ── RENDER ────────────────────────────────────────────
+function renderGroupList() {
+  const el = document.getElementById('groupList');
+  if(!el) return;
+  if(!groups.length) {
+    el.innerHTML = `<div style="text-align:center;color:var(--muted);font-size:0.82rem;padding:1rem 0">No groups yet.</div>`;
+    return;
+  }
+  el.innerHTML = groups.map(group => {
+    const unsettled = (group.expenses||[]).filter(e=>!e.settled).length;
+    return `<div class="group-item ${group.id===activeGroupId?'active':''}" onclick="window._selectGroup('${group.id}')">
+      <div>
+        <div class="group-name">${group.emoji||'🏠'} ${group.name}</div>
+        <div class="group-meta">${(group.members||[]).length} members</div>
+      </div>
+      <div style="text-align:right">
+        <div class="group-meta">${unsettled} expense${unsettled!==1?'s':''}</div>
+      </div>
+    </div>`;
+  }).join('');
+}
+
+function renderMainPanel() {
+  const group = activeGroup();
+  if(!group) return;
+  const debts = calcDebts(group);
+  const totalSpent = (group.expenses||[]).filter(e=>!e.settled).reduce((a,e)=>a+e.amount,0);
+  const perPerson = group.members.length ? totalSpent/group.members.length : 0;
+  const shareLink = groupShareLink(group.id);
+
+  document.getElementById('mainPanel').innerHTML = `
+    <div class="share-box">
+      <div>🔗</div>
+      <div class="share-box-text">
+        <strong>Share this group</strong>
+        <div class="share-url">${shareLink}</div>
+      </div>
+      <button class="btn btn-sm" id="copyLinkBtn" style="background:#5a7a62;color:#fff;border:none;flex-shrink:0" onclick="window._copyLink('${group.id}')">📋 Copy Link</button>
+    </div>
+
+    <div class="summary-bar">
+      <div class="summary-pill">
+        <div class="summary-pill-label">Group</div>
+        <div class="summary-pill-value">${group.emoji} ${group.name}</div>
+      </div>
+      <div class="summary-pill">
+        <div class="summary-pill-label">Total Spent</div>
+        <div class="summary-pill-value">₹${fmt(totalSpent)}</div>
+      </div>
+      <div class="summary-pill">
+        <div class="summary-pill-label">Per Person</div>
+        <div class="summary-pill-value">₹${fmt(perPerson)}</div>
+      </div>
+      <div class="summary-pill">
+        <div class="summary-pill-label">Pending Debts</div>
+        <div class="summary-pill-value" style="color:${debts.length?'var(--rust)':'var(--sage)'}">${debts.length}</div>
+      </div>
+    </div>
+
+    <div class="card">
+      <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:1.25rem">
+        <div class="card-title" style="margin:0"><span class="dot"></span> ${group.name}</div>
+        <div style="display:flex;gap:0.5rem">
+          <button class="btn btn-ghost btn-sm" onclick="window._openModal('editGroup','${group.id}')">✏️ Edit</button>
+          <button class="btn btn-gold btn-sm" onclick="window._openModal('addExpense','${group.id}')">＋ Add Expense</button>
+        </div>
+      </div>
+
+      <div class="members-row">${(group.members||[]).map(m=>`
+        <div class="member-chip">${avatarEl(m)} ${m.name}</div>`).join('')}
+        <button class="btn btn-ghost btn-sm" onclick="window._openModal('editGroup','${group.id}')">＋</button>
+      </div>
+      <div class="divider"></div>
+
+      <div class="tabs">
+        <button class="tab ${currentTab==='expenses'?'active':''}" onclick="window._switchTab('expenses')">💸 Expenses</button>
+        <button class="tab ${currentTab==='balances'?'active':''}" onclick="window._switchTab('balances')">⚖️ Balances</button>
+        <button class="tab ${currentTab==='settled'?'active':''}" onclick="window._switchTab('settled')">✅ Settled</button>
+      </div>
+
+      <div id="tabContent">${renderTab(group, currentTab, debts)}</div>
+    </div>`;
+}
+
+function renderTab(group, tab, debts) {
+  if(tab==='expenses') {
+    const unsettled = (group.expenses||[]).filter(e=>!e.settled);
+    if(!unsettled.length) return `<div class="empty"><div class="empty-icon">💸</div><h3>No expenses yet</h3><p>Add your first shared expense.</p></div>`;
+    return `<div class="expense-list">${unsettled.map(exp=>expenseRow(exp,group)).join('')}</div>`;
+  }
+  if(tab==='settled') {
+    const settled = (group.expenses||[]).filter(e=>e.settled);
+    if(!settled.length) return `<div class="empty"><div class="empty-icon">✅</div><h3>Nothing settled yet</h3></div>`;
+    return `<div class="expense-list">${settled.map(exp=>expenseRow(exp,group,true)).join('')}</div>`;
+  }
+  if(!debts.length) return `<div class="empty"><div class="empty-icon">🎉</div><h3>All settled up!</h3><p>No one owes anyone anything.</p></div>`;
+  return `<div class="balance-list">${debts.map(d=>{
+    const from = (group.members||[]).find(m=>m.id===d.fromId);
+    const to = (group.members||[]).find(m=>m.id===d.toId);
+    if(!from||!to) return '';
+    return `<div class="balance-row">
+      ${avatarEl(from)}
+      <div class="balance-info">
+        <strong>${from.name}</strong> owes <strong>${to.name}</strong>
+        <div style="font-size:0.75rem;color:var(--muted);margin-top:2px">₹${fmt(d.amount)}</div>
+      </div>
+      ${avatarEl(to)}
+      <button class="btn btn-sm" style="background:#eaf3ec;color:var(--sage);border:none;font-weight:600" onclick="window._settleDebt('${d.fromId}','${d.toId}','${group.id}')">Settle ✓</button>
+    </div>`;
+  }).join('')}</div>`;
+}
+
+function expenseRow(exp, group, greyOut=false) {
+  const payer = (group.members||[]).find(m=>m.id===exp.paidById);
+  const cat = CATEGORIES.find(c=>c.id===exp.category)||CATEGORIES[0];
+  return `<div class="expense-item" style="${greyOut?'opacity:0.6':''}">
+    <div class="expense-icon">${cat.emoji}</div>
+    <div class="expense-info">
+      <div class="expense-title">${exp.title}</div>
+      <div class="expense-meta">${payer?payer.name:'?'} paid · ${exp.date} · ${(exp.splits||[]).length} people</div>
+    </div>
+    <div>
+      <div class="expense-amount">₹${fmt(exp.amount)}</div>
+      <div class="expense-share">₹${fmt(exp.amount/Math.max((exp.splits||[]).length,1))} each</div>
+    </div>
+    <div class="expense-actions">
+      ${!greyOut?`<button class="btn btn-sm btn-ghost" onclick="window._settleExpense('${exp.id}','${group.id}')">✓</button>`:''}
+      <button class="btn btn-sm btn-danger" onclick="window._deleteExpense('${exp.id}','${group.id}')">✕</button>
+    </div>
+  </div>`;
+}
+
+// ── ACTIONS ───────────────────────────────────────────
+window._selectGroup = function(id) {
+  activeGroupId = id;
+  currentTab = 'expenses';
+  renderGroupList();
+  renderMainPanel();
+};
+
+window._switchTab = function(tab) {
+  currentTab = tab;
+  renderMainPanel();
+};
+
+window._copyLink = copyLink;
+
+window._settleDebt = async function(fromId, toId, groupId) {
+  const group = getGroup(groupId);
+  if(!group) return;
+  const expenses = (group.expenses||[]).map(exp => {
+    if(exp.paidById===toId && (exp.splits||[]).some(s=>s.memberId===fromId)) {
+      return {...exp, settled:true};
+    }
+    return exp;
+  });
+  await updateDoc(doc(db,'groups',groupId), {expenses});
+};
+
+window._settleExpense = async function(expId, groupId) {
+  const group = getGroup(groupId);
+  const expenses = (group.expenses||[]).map(e => e.id===expId ? {...e,settled:true} : e);
+  await updateDoc(doc(db,'groups',groupId), {expenses});
+};
+
+window._deleteExpense = async function(expId, groupId) {
+  const group = getGroup(groupId);
+  const expenses = (group.expenses||[]).filter(e=>e.id!==expId);
+  await updateDoc(doc(db,'groups',groupId), {expenses});
+};
+
+// ── MODALS ────────────────────────────────────────────
+window._openModal = openModal;
+
+function openModal(type, id='') {
+  const mc = document.getElementById('modalContainer');
+  _tmpMembers = [];
+  _selEmoji = EMOJIS[0];
+  if(type==='newGroup') mc.innerHTML = modalNewGroup();
+  else if(type==='editGroup') mc.innerHTML = modalEditGroup(id);
+  else if(type==='addExpense') mc.innerHTML = modalAddExpense(id);
+}
+window.openModal = openModal;
+
+function closeModal() { document.getElementById('modalContainer').innerHTML=''; }
+window.closeModal = closeModal;
+
+// New Group
+function modalNewGroup() {
+  return `<div class="modal-overlay" onclick="if(event.target===this)closeModal()">
+  <div class="modal">
+    <div class="modal-title">Create a Group</div>
+    <div class="input-group">
+      <label>Emoji</label>
+      <div style="display:flex;flex-wrap:wrap;gap:0.4rem">
+        ${EMOJIS.map((e,i)=>`<button type="button" id="em${i}" class="btn btn-ghost btn-sm" style="${i===0?'border-color:var(--gold);background:var(--cream)':''}" onclick="pickEmoji('${e}',${i})">${e}</button>`).join('')}
+      </div>
+    </div>
+    <div class="input-group"><label>Group Name</label><input id="grpName" placeholder="e.g. Goa Trip 2025" /></div>
+    <div class="input-group">
+      <label>Members</label>
+      <div id="memberChips" class="members-row"></div>
+      <div class="input-row">
+        <input id="memberInput" placeholder="Member name" onkeydown="if(event.key==='Enter')addMemberChip()" />
+        <button class="btn btn-ghost btn-sm" onclick="addMemberChip()" style="flex:0">Add</button>
+      </div>
+    </div>
+    <div class="modal-footer">
+      <button class="btn btn-ghost" onclick="closeModal()">Cancel</button>
+      <button class="btn btn-primary" onclick="createGroup()">Create Group</button>
+    </div>
+  </div></div>`;
+}
+
+window.pickEmoji = function(e, i) {
+  _selEmoji = e;
+  EMOJIS.forEach((_,j)=>{ const b=document.getElementById('em'+j); if(b){b.style.borderColor='';b.style.background='';} });
+  const s=document.getElementById('em'+i); if(s){s.style.borderColor='var(--gold)';s.style.background='var(--cream)';}
+};
+
+window.addMemberChip = function() {
+  const inp = document.getElementById('memberInput');
+  const name = inp.value.trim();
+  if(!name) return;
+  _tmpMembers.push({id:uid(), name, color:COLORS[_tmpMembers.length%COLORS.length]});
+  inp.value='';
+  refreshMemberChips();
+};
+
+window.removeTmpMember = function(id) {
+  _tmpMembers = _tmpMembers.filter(m=>m.id!==id);
+  refreshMemberChips();
+};
+
+function refreshMemberChips() {
+  const el = document.getElementById('memberChips');
+  if(!el) return;
+  el.innerHTML = _tmpMembers.map(m=>`
+    <div class="member-chip">${avatarEl(m)} ${m.name}
+    <span class="remove-chip" onclick="removeTmpMember('${m.id}')">×</span></div>`).join('');
+}
+
+window.createGroup = async function() {
+  const name = document.getElementById('grpName').value.trim();
+  if(!name) { alert('Enter a group name.'); return; }
+  if(_tmpMembers.length < 2) { alert('Add at least 2 members.'); return; }
+  const id = uid();
+  const group = { name, emoji:_selEmoji, members:[..._tmpMembers], expenses:[], createdAt: new Date().toISOString() };
+  await setDoc(doc(db,'groups',id), group);
+  activeGroupId = id;
+  currentTab = 'expenses';
+  _tmpMembers = [];
+  closeModal();
+};
+
+// Edit Group
+function modalEditGroup(groupId) {
+  const group = getGroup(groupId);
+  _tmpMembers = [...(group.members||[])];
+  return `<div class="modal-overlay" onclick="if(event.target===this)closeModal()">
+  <div class="modal">
+    <div class="modal-title">Edit Group</div>
+    <div class="input-group"><label>Group Name</label><input id="editGrpName" value="${group.name}" /></div>
+    <div class="input-group">
+      <label>Members</label>
+      <div id="memberChips" class="members-row">${_tmpMembers.map(m=>`
+        <div class="member-chip">${avatarEl(m)} ${m.name}
+        <span class="remove-chip" onclick="removeTmpMember('${m.id}')">×</span></div>`).join('')}</div>
+      <div class="input-row">
+        <input id="memberInput" placeholder="Add member" onkeydown="if(event.key==='Enter')addMemberChip()" />
+        <button class="btn btn-ghost btn-sm" onclick="addMemberChip()" style="flex:0">Add</button>
+      </div>
+    </div>
+    <div class="divider"></div>
+    <button class="btn btn-danger btn-sm" onclick="if(confirm('Delete this group?'))deleteGroup('${groupId}')">🗑 Delete Group</button>
+    <div class="modal-footer">
+      <button class="btn btn-ghost" onclick="closeModal()">Cancel</button>
+      <button class="btn btn-primary" onclick="saveEditGroup('${groupId}')">Save Changes</button>
+    </div>
+  </div></div>`;
+}
+
+window.saveEditGroup = async function(groupId) {
+  const name = document.getElementById('editGrpName').value.trim();
+  if(!name) return;
+  await updateDoc(doc(db,'groups',groupId), { name, members:[..._tmpMembers] });
+  _tmpMembers = [];
+  closeModal();
+};
+
+window.deleteGroup = async function(groupId) {
+  await deleteDoc(doc(db,'groups',groupId));
+  if(activeGroupId===groupId) { activeGroupId=null; document.getElementById('mainPanel').innerHTML='<div class="no-group-msg"><div class="big-icon">🧾</div><h2>No group selected</h2></div>'; }
+  closeModal();
+};
+
+// Add Expense
+function modalAddExpense(groupId) {
+  const group = getGroup(groupId);
+  const today = new Date().toISOString().split('T')[0];
+  const memberOptions = (group.members||[]).map(m=>`<option value="${m.id}">${m.name}</option>`).join('');
+  const splitRows = (group.members||[]).map(m=>`
+    <div class="split-member-row">
+      <label><input type="checkbox" id="sp_${m.id}" checked onchange="updateSplitPreview('${groupId}')" /> ${avatarEl(m)} ${m.name}</label>
+      <div class="split-amount" id="spAmt_${m.id}">—</div>
+    </div>`).join('');
+  return `<div class="modal-overlay" onclick="if(event.target===this)closeModal()">
+  <div class="modal">
+    <div class="modal-title">Add Expense</div>
+    <div class="input-row">
+      <div class="input-group" style="flex:2"><label>Description</label><input id="expTitle" placeholder="e.g. Dinner at Trishna" /></div>
+      <div class="input-group" style="flex:1"><label>Amount (₹)</label><input id="expAmount" type="number" placeholder="0" min="0" oninput="updateSplitPreview('${groupId}')" /></div>
+    </div>
+    <div class="input-row">
+      <div class="input-group"><label>Paid by</label><select id="expPaidBy">${memberOptions}</select></div>
+      <div class="input-group"><label>Category</label><select id="expCategory">${CATEGORIES.map(c=>`<option value="${c.id}">${c.emoji} ${c.label}</option>`).join('')}</select></div>
+      <div class="input-group"><label>Date</label><input id="expDate" type="date" value="${today}" /></div>
+    </div>
+    <div class="input-group">
+      <label>Split between</label>
+      <div class="split-section">${splitRows}</div>
+    </div>
+    <div class="modal-footer">
+      <button class="btn btn-ghost" onclick="closeModal()">Cancel</button>
+      <button class="btn btn-primary" onclick="addExpense('${groupId}')">Add Expense</button>
+    </div>
+  </div></div>`;
+}
+
+window.updateSplitPreview = function(groupId) {
+  const group = getGroup(groupId);
+  const amount = parseFloat(document.getElementById('expAmount')?.value)||0;
+  const checked = (group.members||[]).filter(m=>document.getElementById('sp_'+m.id)?.checked);
+  const share = checked.length ? amount/checked.length : 0;
+  (group.members||[]).forEach(m=>{
+    const el = document.getElementById('spAmt_'+m.id);
+    if(!el) return;
+    el.textContent = document.getElementById('sp_'+m.id)?.checked ? `₹${fmt(share)}` : '—';
+  });
+};
+
+window.addExpense = async function(groupId) {
+  const group = getGroup(groupId);
+  const title = document.getElementById('expTitle').value.trim();
+  const amount = parseFloat(document.getElementById('expAmount').value);
+  const paidById = document.getElementById('expPaidBy').value;
+  const category = document.getElementById('expCategory').value;
+  const date = document.getElementById('expDate').value;
+  if(!title) { alert('Enter a description.'); return; }
+  if(!amount||amount<=0) { alert('Enter a valid amount.'); return; }
+  const checked = (group.members||[]).filter(m=>document.getElementById('sp_'+m.id)?.checked);
+  if(!checked.length) { alert('Select at least one member.'); return; }
+  const share = amount/checked.length;
+  const splits = checked.map(m=>({memberId:m.id,amount:share}));
+  const newExp = {id:uid(),title,amount,paidById,category,date,splits,settled:false};
+  const expenses = [newExp, ...(group.expenses||[])];
+  await updateDoc(doc(db,'groups',groupId), {expenses});
+  closeModal();
+  currentTab='expenses';
+};
+
+</script>
+</body>
+</html>
